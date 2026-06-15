@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>Daily Routine Tracker</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #3b82f6;
+    --accent2: #10b981;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --border: #334155;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+    overflow-x: hidden;
+  }
+  .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+  header {
+    text-align: center;
+    padding: 20px 0 10px;
+    position: sticky;
+    top: 0;
+    background: rgba(15,23,42,0.95);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1.5rem; color: var(--accent); letter-spacing: -0.5px; }
+  .date-display { color: var(--text2); font-size: 0.9rem; margin-top: 4px; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 1;
+    min-width: 80px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text2);
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .tab-btn.completed { border-color: var(--accent2); color: var(--accent2); }
+
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 1.3rem; }
+
+  .habit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .habit-row:last-child { border-bottom: none; }
+  .habit-info { flex: 1; }
+  .habit-name { font-weight: 600; font-size: 0.95rem; }
+  .habit-detail { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+
+  .toggle-btn {
+    width: 52px;
+    height: 30px;
+    border-radius: 15px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    border: none;
+    flex-shrink: 0;
+    margin-left: 12px;
+  }
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    background: white;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-btn.on { background: var(--accent2); }
+  .toggle-btn.on::after { transform: translateX(22px); }
+
+  .counter-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 12px;
+  }
+  .counter-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .counter-val {
+    font-weight: 700;
+    font-size: 1.1rem;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .exercise-item {
+    background: rgba(59,130,246,0.08);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-left: 3px solid var(--accent);
+  }
+  .exercise-name {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .exercise-desc {
+    font-size: 0.85rem;
+    color: var(--text2);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .sets-tracker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .set-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text2);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .set-btn.done {
+    background: var(--accent2);
+    color: white;
+    border-color: var(--accent2);
+  }
+  .set-input {
+    width: 60px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .progress-bar {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-num { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 0.75rem; color: var(--text2); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .notes-area {
+    width: 100%;
+    min-height: 80px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    color: var(--text);
+    font-size: 0.9rem;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .notes-area:focus { outline: none; border-color: var(--accent); }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #2563eb);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .water-visual {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .water-glass {
+    width: 40px;
+    height: 60px;
+    border: 2px solid var(--border);
+    border-radius: 4px 4px 12px 12px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--bg);
+  }
+  .water-glass.filled {
+    background: linear-gradient(to top, #3b82f6 0%, #60a5fa 100%);
+    border-color: #3b82f6;
+    box-shadow: 0 0 12px rgba(59,130,246,0.3);
+  }
+  .water-glass::after {
+    content: '💧';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1rem;
+    opacity: 0.3;
+  }
+  .water-glass.filled::after { opacity: 1; }
+
+  .week-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .day-dot {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+  }
+  .day-dot.today { border-color: var(--accent); color: var(--accent); }
+  .day-dot.completed { background: var(--accent2); border-color: var(--accent2); color: white; }
+  .day-dot.partial { background: var(--accent3); border-color: var(--accent3); color: white; }
+
+  .tip-box {
+    background: rgba(245,158,11,0.1);
+    border-left: 3px solid var(--accent3);
+    padding: 12px;
+    border-radius: 0 12px 12px 0;
+    font-size: 0.85rem;
+    color: #fcd34d;
+    margin: 12px 0;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-content {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    max-width: 400px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+  }
+  .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; }
+  .modal-close {
+    float: right;
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-size: 1.5rem;
+    cursor: pointer;
+    margin-top: -4px;
+  }
+
+  .exercise-demo {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 8px 0;
+  }
+  .demo-title { font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  .demo-steps { font-size: 0.85rem; color: var(--text2); line-height: 1.6; }
+  .demo-steps li { margin-bottom: 6px; }
+  .demo-warn { color: var(--danger); font-size: 0.8rem; margin-top: 8px; }
+
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(15,23,42,0.98);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-around;
+    z-index: 100;
+  }
+  .bottom-btn {
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-size: 0.7rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 12px;
+    border-radius: 12px;
+    transition: all 0.2s;
+  }
+  .bottom-btn .icon { font-size: 1.4rem; }
+  .bottom-btn.active { color: var(--accent); background: rgba(59,130,246,0.1); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin-left: 6px;
+  }
+  .badge-warmup { background: rgba(245,158,11,0.2); color: var(--accent3); }
+  .badge-main { background: rgba(59,130,246,0.2); color: var(--accent); }
+  .badge-cool { background: rgba(16,185,129,0.2); color: var(--accent2); }
+
+  .timer-box {
+    text-align: center;
+    padding: 20px;
+    background: var(--bg);
+    border-radius: 16px;
+    margin: 12px 0;
+  }
+  .timer-display {
+    font-size: 3rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-family: 'Courier New', monospace;
+  }
+  .timer-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .timer-btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .timer-start { background: var(--accent2); color: white; }
+  .timer-stop { background: var(--danger); color: white; }
+  .timer-reset { background: var(--border); color: var(--text); }
+
+  .streak-flame {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(239,68,68,0.15);
+    color: #fca5a5;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .food-rule {
+    background: linear-gradient(135deg, rgba(239,68,68,0.1), rgba(245,158,11,0.1));
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .food-rule-title { font-weight: 700; color: #fca5a5; margin-bottom: 6px; }
+  .food-rule-text { font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
+
+  @media (min-width: 768px) {
+    .container { max-width: 700px; padding: 24px; }
+    h1 { font-size: 2rem; }
+    .card { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>💪 Daily Routine Tracker</h1>
+    <div class="date-display" id="currentDate"></div>
+    <div style="margin-top:8px" id="streakDisplay"></div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <div class="nav-tabs" id="dayTabs"></div>
+
+  <!-- TODAY / DASHBOARD SECTION -->
+  <div class="section active" id="section-today">
+    <div class="card">
+      <div class="card-title"><span class="icon">🎯</span>Today's Focus</div>
+      <div id="todayFocus"></div>
+      <div class="progress-bar"><div class="progress-fill" id="todayProgress" style="width:0%"></div></div>
+      <div style="text-align:center;margin-top:8px;font-size:0.85rem;color:var(--text2)" id="progressText">0% Complete</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🍽️</span>Food & Drinks (Most Important)</div>
+      <div class="food-rule">
+        <div class="food-rule-title">⚠️ Rule #1: Fix the Food</div>
+        <div class="food-rule-text">Exercise can be perfect, but if food stays bad, progress slows. This is your #1 priority.</div>
+      </div>
+      <div class="habit-row">
+        <div class="habit-info">
+          <div class="habit-name">Cold Drinks</div>
+          <div class="habit-detail">Max 3/week (W1-2), Max 1/week (W3-4)</div>
+        </div>
+        <div class="counter-box">
+          <button class="counter-btn" onclick="adjustCounter('coldDrinks', -1)">−</button>
+          <div class="counter-val" id="coldDrinksVal">0</div>
+          <button class="counter-btn" onclick="adjustCounter('coldDrinks', 1)">+</button>
+        </div>
+      </div>
+      <div class="habit-row">
+        <div class="habit-info">
+          <div class="habit-name">Tea at Night</div>
+          <div class="habit-detail">1 cup fine. No biscuits/rusk!</div>
+        </div>
+        <button class="toggle-btn" id="teaToggle" onclick="toggleHabit('tea')"></button>
+      </div>
+      <div class="habit-row">
+        <div class="habit-info">
+          <div class="habit-name">No Biscuits</div>
+          <div class="habit-detail">Avoid sugar + biscuits combo</div>
+        </div>
+        <button class="toggle-btn" id="biscuitToggle" onclick="toggleHabit('biscuit')"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">💧</span>Water Intake <span style="font-size:0.8rem;color:var(--text2);font-weight:400">(Goal: 2.5L)</span></div>
+      <div class="water-visual" id="waterGlasses"></div>
+      <div style="text-align:center;color:var(--text2);font-size:0.85rem">Tap glasses to fill • Each = 250ml</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">😴</span>Sleep</div>
+      <div class="habit-row">
+        <div class="habit-info">
+          <div class="habit-name">7+ Hours Sleep</div>
+          <div class="habit-detail">Non-negotiable for recovery</div>
+        </div>
+        <button class="toggle-btn" id="sleepToggle" onclick="toggleHabit('sleep')"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📝</span>Daily Notes</div>
+      <textarea class="notes-area" id="dailyNotes" placeholder="How do you feel? Any pain? Progress notes..." oninput="saveNotes()"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span>Weekly Overview</div>
+      <div class="week-calendar" id="weekCalendar"></div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="statWorkouts">0</div>
+          <div class="stat-label">Workouts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statWater">0</div>
+          <div class="stat-label">Water (L)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statSleep">0</div>
+          <div class="stat-label">Good Sleep</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="statCold">0</div>
+          <div class="stat-label">Cold Drinks</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKOUT SECTIONS (Mon-Sun) -->
+  <div class="section" id="section-workout">
+    <div id="workoutContent"></div>
+  </div>
+
+  <!-- EXERCISE GUIDE SECTION -->
+  <div class="section" id="section-guide">
+    <div class="card">
+      <div class="card-title"><span class="icon">📖</span>Exercise Guide</div>
+      <div class="tip-box">💡 Tap any exercise in your workout to see detailed instructions here, or browse all below.</div>
+    </div>
+    <div id="exerciseGuideContent"></div>
+  </div>
+
+  <!-- PROGRESS SECTION -->
+  <div class="section" id="section-progress">
+    <div class="card">
+      <div class="card-title"><span class="icon">📈</span>Your Progress</div>
+      <div class="tip-box">🎯 After 3 weeks check: Belly smaller, push-ups 12→20, chest tighter. Mirror > Scale.</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="progTotalWorkouts">0</div>
+          <div class="stat-label">Total Workouts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="progCurrentStreak">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="progBestStreak">0</div>
+          <div class="stat-label">Best Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="progCompletion">0%</div>
+          <div class="stat-label">This Week</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🏋️</span>Strength Tracker</div>
+      <div id="strengthTracker"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📅</span>History Log</div>
+      <div id="historyLog"></div>
+    </div>
+
+    <button class="btn-primary" onclick="exportData()">📥 Export My Data</button>
+    <button class="btn-primary" style="margin-top:8px;background:var(--border)" onclick="if(confirm('Clear ALL data? This cannot be undone.')){localStorage.clear();location.reload();}">🗑️ Reset All Data</button>
+  </div>
+
+  <!-- TIMER SECTION -->
+  <div class="section" id="section-timer">
+    <div class="card">
+      <div class="card-title"><span class="icon">⏱️</span>Workout Timer</div>
+      <div class="timer-box">
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div class="timer-controls">
+          <button class="timer-btn timer-start" onclick="startTimer()">▶ Start</button>
+          <button class="timer-btn timer-stop" onclick="stopTimer()">⏹ Stop</button>
+          <button class="timer-btn timer-reset" onclick="resetTimer()">↺ Reset</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">
+        <button class="set-btn" onclick="setTimer(45)">45s Rest</button>
+        <button class="set-btn" onclick="setTimer(60)">60s Rest</button>
+        <button class="set-btn" onclick="setTimer(90)">90s Rest</button>
+        <button class="set-btn" onclick="setTimer(300)">5min Walk</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🌙</span>Night Schedule</div>
+      <div class="exercise-item">
+        <div class="exercise-name">Ideal Evening Flow</div>
+        <div class="exercise-desc">
+          Dinner → Wait 75 min → Workout → Water → Sleep<br><br>
+          <strong>Example:</strong><br>
+          🍽️ Dinner: 9:00 PM<br>
+          💪 Workout: 10:15 PM<br>
+          😴 Sleep: 11:30 PM
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXERCISE DETAIL MODAL -->
+<div class="modal-overlay" id="exerciseModal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div class="modal-title" id="modalTitle">Exercise</div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<div class="bottom-bar">
+  <button class="bottom-btn active" onclick="showMainTab('today')">
+    <span class="icon">🏠</span>
+    <span>Today</span>
+  </button>
+  <button class="bottom-btn" onclick="showMainTab('workout')">
+    <span class="icon">💪</span>
+    <span>Workout</span>
+  </button>
+  <button class="bottom-btn" onclick="showMainTab('timer')">
+    <span class="icon">⏱️</span>
+    <span>Timer</span>
+  </button>
+  <button class="bottom-btn" onclick="showMainTab('guide')">
+    <span class="icon">📖</span>
+    <span>Guide</span>
+  </button>
+  <button class="bottom-btn" onclick="showMainTab('progress')">
+    <span class="icon">📊</span>
+    <span>Progress</span>
+  </button>
+</div>
+
+<script>
+
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const ROUTINE = {
+  1: { 
+    title: "Monday — Chest + Core",
+    duration: "45-55 min",
+    items: [
+      { name: "Neck Rotation", sets: "1", reps: "20 sec", type: "warmup", desc: "Gently rotate neck clockwise and counter-clockwise" },
+      { name: "Arm Circles", sets: "1", reps: "1 min", type: "warmup", desc: "Small to large circles, both directions" },
+      { name: "Jog in Place", sets: "1", reps: "2 min", type: "warmup", desc: "Light jogging, lift knees slightly" },
+      { name: "Jumping Jacks", sets: "1", reps: "1 min", type: "warmup", desc: "Standard jumping jacks, keep rhythm" },
+      { name: "Push-ups", sets: "4", reps: "12, 10, 8, max", type: "main", desc: "Hands shoulder width, body straight, chest to floor" },
+      { name: "Plank", sets: "3", reps: "40 sec", type: "main", desc: "Forearms on floor, body straight, hold" },
+      { name: "Mountain Climbers", sets: "4", reps: "25 sec", type: "main", desc: "Push-up position, alternate knees to chest quickly" },
+      { name: "Leg Raises", sets: "3", reps: "15", type: "main", desc: "Lie down, raise legs straight up, lower slowly" }
+    ]
+  },
+  2: { 
+    title: "Tuesday — Lower Body",
+    duration: "45-55 min",
+    items: [
+      { name: "Squats", sets: "5", reps: "20", type: "main", desc: "Feet shoulder width, sit back like chair, stand up" },
+      { name: "Lunges", sets: "3", reps: "10 each leg", type: "main", desc: "Step forward, lower body, push back, alternate" },
+      { name: "Wall Sit", sets: "3", reps: "40 sec", type: "main", desc: "Back against wall, sit position, hold" },
+      { name: "Plank", sets: "2", reps: "1 min", type: "main", desc: "Forearms on floor, body straight, hold" }
+    ]
+  },
+  3: { 
+    title: "Wednesday — Fat Burn",
+    duration: "45-55 min",
+    items: [
+      { name: "Burpees", sets: "5 rounds", reps: "6", type: "main", desc: "Stand, down to push-up, jump up. Rest 45s between rounds" },
+      { name: "Jumping Jacks", sets: "4", reps: "30", type: "main", desc: "Standard jumping jacks" },
+      { name: "High Knees", sets: "4", reps: "20 sec", type: "main", desc: "Run in place, knees up high" },
+      { name: "Walk", sets: "1", reps: "15 min", type: "cool", desc: "Easy walk after workout to cool down" }
+    ]
+  },
+  4: { 
+    title: "Thursday — Upper Body",
+    duration: "45-55 min",
+    items: [
+      { name: "Push-ups", sets: "5", reps: "max", type: "main", desc: "Standard push-ups, as many as possible each set" },
+      { name: "Diamond Push-ups", sets: "3", reps: "6", type: "main", desc: "Hands close together forming diamond shape" },
+      { name: "Pike Push-ups", sets: "3", reps: "8", type: "main", desc: "Body bent like upside-down V, head toward floor" },
+      { name: "Plank", sets: "3", reps: "45 sec", type: "main", desc: "Forearms on floor, body straight, hold" }
+    ]
+  },
+  5: { 
+    title: "Friday — Legs + Core",
+    duration: "45-55 min",
+    items: [
+      { name: "Squats", sets: "5", reps: "25", type: "main", desc: "Feet shoulder width, sit back, stand up" },
+      { name: "Lunges", sets: "4", reps: "12 each leg", type: "main", desc: "Step forward, lower, push back, alternate" },
+      { name: "Leg Raises", sets: "4", reps: "15", type: "main", desc: "Lie down, raise legs straight, lower slowly" },
+      { name: "Mountain Climbers", sets: "3", reps: "30 sec", type: "main", desc: "Push-up position, alternate knees to chest" }
+    ]
+  },
+  6: { 
+    title: "Saturday — Hard Day (Circuit)",
+    duration: "45-55 min",
+    items: [
+      { name: "Circuit Round", sets: "4 rounds", reps: "Circuit", type: "main", desc: "10 Push-ups → 20 Squats → 5 Burpees → 20 Jumping Jacks → 30s Plank. Rest 90s. Repeat 4x." }
+    ]
+  },
+  0: { 
+    title: "Sunday — Recovery",
+    duration: "45-55 min",
+    items: [
+      { name: "Walking", sets: "1", reps: "45 min", type: "cool", desc: "Easy pace walking, enjoy the movement" },
+      { name: "Light Stretching", sets: "1", reps: "10-15 min", type: "cool", desc: "Gentle full body stretches, no hard exercise today" }
+    ]
+  }
+};
+
+const EXERCISE_GUIDE = {
+  "Push-ups": {
+    how: ["Hands shoulder width apart", "Body straight from head to heels", "Lower chest toward floor", "Push back up to starting position"],
+    works: "Chest, Triceps, Shoulders",
+    dont: "Do NOT bend hips or do half reps. Full range of motion only.",
+    tip: "If too hard, start with knee push-ups."
+  },
+  "Squats": {
+    how: ["Stand straight", "Feet shoulder width apart", "Bend knees and hips", "Go down like sitting on chair", "Stand back up"],
+    works: "Legs, Glutes, Burns calories",
+    dont: "Do NOT bend back forward too much. Keep chest up.",
+    tip: "Go as low as comfortable. Depth improves with practice."
+  },
+  "Burpees": {
+    how: ["Stand straight", "Go down, place hands on floor", "Kick feet backward to push-up position", "Bring feet back in", "Jump upward", "Repeat"],
+    works: "Full body, Burns many calories fast",
+    dont: "Hard exercise. Start slowly with 2-3 reps.",
+    tip: "Modify by stepping back instead of jumping if needed."
+  },
+  "Mountain Climbers": {
+    how: ["Push-up position", "Bring one knee toward chest", "Quickly alternate legs", "Looks like running on floor"],
+    works: "Core, Belly, Cardio",
+    dont: "Keep hips level. Don't let them bounce up and down.",
+    tip: "Start slow, build speed as you get comfortable."
+  },
+  "Plank": {
+    how: ["Forearms on floor, elbows under shoulders", "Body straight like a board", "Hold position", "Breathe normally"],
+    works: "Core, Abs, Stability",
+    dont: "Do NOT let hips drop or rise. Keep neutral spine.",
+    tip: "Squeeze glutes and abs to maintain form."
+  },
+  "Lunges": {
+    how: ["Step one foot forward", "Lower body until both knees at 90°", "Push back to start", "Alternate legs"],
+    works: "Legs, Balance",
+    dont: "Front knee should not go past toes. Keep torso upright.",
+    tip: "Hold onto wall for balance if needed."
+  },
+  "Diamond Push-ups": {
+    how: ["Form diamond shape with hands under chest", "Lower body keeping elbows close", "Push back up"],
+    works: "Triceps, Inner chest",
+    dont: "Very hard. Do regular push-ups if too difficult.",
+    tip: "Start on knees to build strength."
+  },
+  "Pike Push-ups": {
+    how: ["Start in downward dog position", "Bend elbows lowering head toward floor", "Push back up"],
+    works: "Shoulders, Upper chest",
+    dont: "Keep core tight. Don't let back arch.",
+    tip: "Great for building shoulder strength for handstands."
+  },
+  "Leg Raises": {
+    how: ["Lie flat on back", "Hands under hips for support", "Raise legs straight up to 90°", "Lower slowly without touching floor"],
+    works: "Lower abs, Hip flexors",
+    dont: "Don't swing. Use controlled motion.",
+    tip: "Bend knees slightly if straight legs are too hard."
+  },
+  "Wall Sit": {
+    how: ["Back flat against wall", "Slide down until thighs parallel to floor", "Hold position", "Breathe steady"],
+    works: "Quads, Endurance",
+    dont: "Knees should be at 90°. Don't slide too low.",
+    tip: "Time yourself and try to beat it next session."
+  },
+  "High Knees": {
+    how: ["Run in place", "Drive knees up toward chest", "Pump arms", "Stay on balls of feet"],
+    works: "Cardio, Legs, Core",
+    dont: "Don't lean back. Stay tall.",
+    tip: "Start with marching if running is too intense."
+  },
+  "Jumping Jacks": {
+    how: ["Stand with feet together, arms at sides", "Jump feet apart while raising arms overhead", "Jump back to start"],
+    works: "Full body cardio, Warm-up",
+    dont: "Land softly on balls of feet.",
+    tip: "Great for warming up or active recovery."
+  }
+};
+
+
+function getTodayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function getDayOfWeek() {
+  return new Date().getDay();
+}
+
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem('routineTracker')) || {};
+  } catch(e) { return {}; }
+}
+
+function saveData(data) {
+  localStorage.setItem('routineTracker', JSON.stringify(data));
+}
+
+function getTodayData() {
+  const data = loadData();
+  const key = getTodayKey();
+  if (!data[key]) {
+    data[key] = {
+      water: 0,
+      coldDrinks: 0,
+      tea: false,
+      biscuit: false,
+      sleep: false,
+      notes: "",
+      exercises: {},
+      workoutDone: false
+    };
+    saveData(data);
+  }
+  return data[key];
+}
+
+function updateToday(field, value) {
+  const data = loadData();
+  const key = getTodayKey();
+  if (!data[key]) data[key] = {};
+  data[key][field] = value;
+  saveData(data);
+  updateUI();
+}
+
+
+function updateUI() {
+  const today = getTodayData();
+  const dayNum = getDayOfWeek();
+
+  
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', options);
+
+  
+  document.getElementById('waterGlasses').innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const glass = document.createElement('div');
+    glass.className = 'water-glass' + (i < today.water ? ' filled' : '');
+    glass.onclick = () => toggleWater(i);
+    document.getElementById('waterGlasses').appendChild(glass);
+  }
+
+  
+  document.getElementById('teaToggle').className = 'toggle-btn' + (today.tea ? ' on' : '');
+  document.getElementById('biscuitToggle').className = 'toggle-btn' + (today.biscuit ? ' on' : '');
+  document.getElementById('sleepToggle').className = 'toggle-btn' + (today.sleep ? ' on' : '');
+
+  
+  document.getElementById('coldDrinksVal').textContent = today.coldDrinks || 0;
+
+  
+  document.getElementById('dailyNotes').value = today.notes || '';
+
+  
+  const routine = ROUTINE[dayNum];
+  document.getElementById('todayFocus').innerHTML = `
+    <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px">${routine.title}</div>
+    <div style="color:var(--text2);font-size:0.9rem">${routine.duration} • ${routine.items.length} exercises</div>
+  `;
+
+  
+  calculateProgress();
+
+  
+  renderWeekCalendar();
+
+  
+  updateStats();
+
+  
+  updateStreak();
+
+  
+  renderWorkout();
+
+  
+  renderGuide();
+
+  
+  renderProgressPage();
+}
+
+function calculateProgress() {
+  const today = getTodayData();
+  let total = 0, done = 0;
+
+  
+  total += 4; 
+  if (today.water >= 8) done++;
+  if (today.coldDrinks <= 3) done++;
+  if (today.tea) done++;
+  if (today.sleep) done++;
+
+ 
+  total++;
+  if (!today.biscuit) done++;
+
+  
+  const dayNum = getDayOfWeek();
+  const routine = ROUTINE[dayNum];
+  let exDone = 0, exTotal = 0;
+  routine.items.forEach(item => {
+    exTotal++;
+    const sets = today.exercises[item.name];
+    if (sets && sets.length > 0) exDone++;
+  });
+  total += exTotal;
+  done += exDone;
+
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('todayProgress').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '% Complete';
+}
+
+function renderWeekCalendar() {
+  const container = document.getElementById('weekCalendar');
+  container.innerHTML = '';
+  const today = new Date();
+  const data = loadData();
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - today.getDay() + i);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const dayData = data[key];
+    const isToday = i === today.getDay();
+
+    let status = '';
+    if (dayData) {
+      const hasWorkout = dayData.workoutDone || (dayData.exercises && Object.keys(dayData.exercises).length > 0);
+      const goodHabits = (dayData.water >= 6 ? 1 : 0) + (dayData.sleep ? 1 : 0) + (!dayData.biscuit ? 1 : 0);
+      if (hasWorkout && goodHabits >= 2) status = 'completed';
+      else if (hasWorkout || goodHabits >= 2) status = 'partial';
+    }
+
+    const dot = document.createElement('div');
+    dot.className = 'day-dot' + (isToday ? ' today' : '') + (status ? ' ' + status : '');
+    dot.textContent = DAY_SHORT[i][0];
+    dot.title = DAY_SHORT[i];
+    container.appendChild(dot);
+  }
+}
+
+function updateStats() {
+  const data = loadData();
+  let workouts = 0, water = 0, sleep = 0, cold = 0;
+  const today = new Date();
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const day = data[key];
+    if (day) {
+      if (day.workoutDone || (day.exercises && Object.keys(day.exercises).length > 0)) workouts++;
+      water += (day.water || 0);
+      if (day.sleep) sleep++;
+      cold += (day.coldDrinks || 0);
+    }
+  }
+
+  document.getElementById('statWorkouts').textContent = workouts;
+  document.getElementById('statWater').textContent = (water * 0.25).toFixed(1);
+  document.getElementById('statSleep').textContent = sleep;
+  document.getElementById('statCold').textContent = cold;
+}
+
+function updateStreak() {
+  const data = loadData();
+  let current = 0, best = 0, temp = 0;
+  const keys = Object.keys(data).sort();
+
+  keys.forEach((key, idx) => {
+    const day = data[key];
+    const hasWorkout = day.workoutDone || (day.exercises && Object.keys(day.exercises).length > 0);
+    const goodDay = hasWorkout && day.sleep && day.water >= 6;
+
+    if (goodDay) {
+      temp++;
+      if (temp > best) best = temp;
+    } else {
+      temp = 0;
+    }
+  });
+
+  
+  const today = getTodayData();
+  const todayWorkout = today.workoutDone || (today.exercises && Object.keys(today.exercises).length > 0);
+  if (todayWorkout && today.sleep && today.water >= 6) {
+    current = temp;
+  } else {
+    current = 0;
+  }
+
+  const streakEl = document.getElementById('streakDisplay');
+  if (current > 0) {
+    streakEl.innerHTML = `<span class="streak-flame">🔥 ${current} Day Streak</span>`;
+  } else {
+    streakEl.innerHTML = '';
+  }
+
+  return { current, best };
+}
+
+
+function toggleWater(index) {
+  const today = getTodayData();
+  if (index < today.water) {
+    updateToday('water', index);
+  } else {
+    updateToday('water', index + 1);
+  }
+}
+
+function toggleHabit(habit) {
+  const today = getTodayData();
+  updateToday(habit, !today[habit]);
+}
+
+function adjustCounter(field, delta) {
+  const today = getTodayData();
+  let val = today[field] || 0;
+  val = Math.max(0, val + delta);
+  updateToday(field, val);
+}
+
+function saveNotes() {
+  const notes = document.getElementById('dailyNotes').value;
+  updateToday('notes', notes);
+}
+
+function toggleSet(exerciseName, setIndex) {
+  const today = getTodayData();
+  const exercises = today.exercises || {};
+  if (!exercises[exerciseName]) exercises[exerciseName] = [];
+
+  const idx = exercises[exerciseName].indexOf(setIndex);
+  if (idx > -1) {
+    exercises[exerciseName].splice(idx, 1);
+  } else {
+    exercises[exerciseName].push(setIndex);
+  }
+
+  updateToday('exercises', exercises);
+}
+
+function markWorkoutDone() {
+  const today = getTodayData();
+  updateToday('workoutDone', !today.workoutDone);
+}
+
+
+function renderWorkout() {
+  const dayNum = getDayOfWeek();
+  const routine = ROUTINE[dayNum];
+  const today = getTodayData();
+  const container = document.getElementById('workoutContent');
+
+  let html = `
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span>${routine.title}</div>
+      <div style="color:var(--text2);font-size:0.9rem;margin-bottom:12px">${routine.duration} • Goal: Complete all exercises</div>
+      <button class="btn-primary" style="margin-bottom:16px;background:${today.workoutDone ? 'var(--accent2)' : ''}" onclick="markWorkoutDone()">
+        ${today.workoutDone ? '✅ Workout Completed!' : '✓ Mark Workout Complete'}
+      </button>
+    </div>
+  `;
+
+  routine.items.forEach((item, idx) => {
+    const sets = today.exercises[item.name] || [];
+    const numSets = item.sets.includes('round') ? parseInt(item.reps) || 4 : parseInt(item.sets) || 1;
+    const isCircuit = item.sets.includes('round') || item.sets.includes('Circuit');
+
+    html += `<div class="exercise-item">`;
+    html += `<div class="exercise-name">${item.name} <span class="badge badge-${item.type}">${item.type}</span></div>`;
+    html += `<div class="exercise-desc">${item.desc}</div>`;
+
+    if (isCircuit) {
+      html += `<div class="sets-tracker">`;
+      for (let i = 0; i < numSets; i++) {
+        const done = sets.includes(i);
+        html += `<button class="set-btn${done ? ' done' : ''}" onclick="toggleSet('${item.name}', ${i})">Round ${i+1}</button>`;
+      }
+      html += `</div>`;
+    } else {
+      html += `<div class="sets-tracker">`;
+      for (let i = 0; i < numSets; i++) {
+        const done = sets.includes(i);
+        html += `<button class="set-btn${done ? ' done' : ''}" onclick="toggleSet('${item.name}', ${i})">Set ${i+1}: ${item.reps}</button>`;
+      }
+      html += `</div>`;
+    }
+
+    html += `<button class="set-btn" style="margin-top:8px" onclick="showExerciseDetail('${item.name}')">📖 How to do ${item.name}</button>`;
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function renderGuide() {
+  const container = document.getElementById('exerciseGuideContent');
+  let html = '';
+
+  for (const [name, info] of Object.entries(EXERCISE_GUIDE)) {
+    html += `<div class="card">`;
+    html += `<div class="card-title" style="color:var(--accent)">${name}</div>`;
+    html += `<div class="exercise-demo">`;
+    html += `<div class="demo-title">How to do it:</div>`;
+    html += `<ol class="demo-steps">`;
+    info.how.forEach(step => html += `<li>${step}</li>`);
+    html += `</ol>`;
+    html += `<div style="margin-top:8px;color:var(--accent2);font-size:0.85rem"><strong>Works:</strong> ${info.works}</div>`;
+    html += `<div class="demo-warn">⚠️ ${info.dont}</div>`;
+    html += `<div style="margin-top:6px;color:var(--accent3);font-size:0.8rem">💡 ${info.tip}</div>`;
+    html += `</div></div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function showExerciseDetail(name) {
+  const info = EXERCISE_GUIDE[name];
+  if (!info) return;
+
+  document.getElementById('modalTitle').textContent = name;
+  let html = `<div class="exercise-demo">`;
+  html += `<div class="demo-title">How to do it:</div>`;
+  html += `<ol class="demo-steps">`;
+  info.how.forEach(step => html += `<li>${step}</li>`);
+  html += `</ol>`;
+  html += `<div style="margin-top:10px;padding:8px;background:rgba(16,185,129,0.1);border-radius:8px;color:var(--accent2);font-size:0.9rem"><strong>💪 Works:</strong> ${info.works}</div>`;
+  html += `<div class="demo-warn" style="margin-top:10px">⚠️ ${info.dont}</div>`;
+  html += `<div style="margin-top:8px;color:var(--accent3);font-size:0.85rem">💡 ${info.tip}</div>`;
+  html += `</div>`;
+
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('exerciseModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('exerciseModal').classList.remove('show');
+}
+
+
+function showMainTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.bottom-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('section-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+
+  if (tab === 'workout') {
+    renderDayTabs();
+  }
+}
+
+function renderDayTabs() {
+  const container = document.getElementById('dayTabs');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const today = getDayOfWeek();
+  for (let i = 1; i <= 7; i++) {
+    const dayIdx = i % 7;
+    const routine = ROUTINE[dayIdx];
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (dayIdx === today ? ' active' : '');
+    btn.textContent = DAY_SHORT[dayIdx];
+    btn.onclick = () => showDayWorkout(dayIdx);
+    container.appendChild(btn);
+  }
+}
+
+function showDayWorkout(dayIdx) {
+  
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+}
+
+function resetTimer() {
+  stopTimer();
+  timerSeconds = 0;
+  updateTimerDisplay();
+}
+
+function setTimer(seconds) {
+  stopTimer();
+  timerSeconds = seconds;
+  updateTimerDisplay();
+  startTimer();
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+  const s = (timerSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = m + ':' + s;
+}
+
+
+function renderProgressPage() {
+  const data = loadData();
+  const keys = Object.keys(data).sort();
+
+  
+  let totalWorkouts = 0, currentStreak = 0, bestStreak = 0, tempStreak = 0;
+  keys.forEach(key => {
+    const day = data[key];
+    const hasWorkout = day.workoutDone || (day.exercises && Object.keys(day.exercises).length > 0);
+    const goodDay = hasWorkout && day.sleep && day.water >= 6;
+    if (hasWorkout) totalWorkouts++;
+    if (goodDay) {
+      tempStreak++;
+      if (tempStreak > bestStreak) bestStreak = tempStreak;
+    } else {
+      tempStreak = 0;
+    }
+  });
+
+  
+  const today = getTodayData();
+  const todayGood = (today.workoutDone || (today.exercises && Object.keys(today.exercises).length > 0)) && today.sleep && today.water >= 6;
+  currentStreak = todayGood ? tempStreak : 0;
+
+ 
+  let weekDone = 0, weekTotal = 0;
+  const now = new Date();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const day = data[key];
+    weekTotal++;
+    if (day && (day.workoutDone || (day.exercises && Object.keys(day.exercises).length > 0))) weekDone++;
+  }
+
+  document.getElementById('progTotalWorkouts').textContent = totalWorkouts;
+  document.getElementById('progCurrentStreak').textContent = currentStreak;
+  document.getElementById('progBestStreak').textContent = bestStreak;
+  document.getElementById('progCompletion').textContent = Math.round((weekDone/weekTotal)*100) + '%';
+
+ 
+  let strengthHtml = '';
+  const pushupHistory = [];
+  keys.forEach(key => {
+    const day = data[key];
+    if (day && day.exercises && day.exercises['Push-ups']) {
+      pushupHistory.push({ date: key, sets: day.exercises['Push-ups'].length });
+    }
+  });
+
+  if (pushupHistory.length > 0) {
+    strengthHtml += `<div style="margin-bottom:12px"><strong>Push-up Consistency:</strong></div>`;
+    pushupHistory.slice(-5).forEach(h => {
+      strengthHtml += `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.85rem">
+        <span>${h.date}</span>
+        <span style="color:var(--accent2)">${h.sets} sets completed</span>
+      </div>`;
+    });
+  } else {
+    strengthHtml += `<div style="color:var(--text2);font-size:0.9rem">Start tracking workouts to see strength progress here!</div>`;
+  }
+  document.getElementById('strengthTracker').innerHTML = strengthHtml;
+
+ 
+  let historyHtml = '';
+  keys.slice(-14).reverse().forEach(key => {
+    const day = data[key];
+    const hasWorkout = day.workoutDone || (day.exercises && Object.keys(day.exercises).length > 0);
+    const water = day.water || 0;
+    const sleep = day.sleep ? '✅' : '❌';
+    const workout = hasWorkout ? '✅' : '❌';
+
+    historyHtml += `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:600;font-size:0.9rem">${key}</div>
+        <div style="font-size:0.8rem;color:var(--text2)">💧 ${water*250}ml • 😴 ${sleep} • 💪 ${workout}</div>
+      </div>
+      <div style="font-size:1.2rem">${hasWorkout && day.sleep && water >= 6 ? '🔥' : ''}</div>
+    </div>`;
+  });
+  document.getElementById('historyLog').innerHTML = historyHtml || '<div style="color:var(--text2)">No history yet. Start tracking today!</div>';
+}
+
+function exportData() {
+  const data = loadData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'routine-tracker-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateUI();
+
+ 
+  document.getElementById('exerciseModal').addEventListener('click', (e) => {
+    if (e.target.id === 'exerciseModal') closeModal();
+  });
+});
+</script>
+
+</body>
+</html>
